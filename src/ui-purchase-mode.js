@@ -56,6 +56,9 @@ function applyMode() {
   form.classList.toggle('mode-product', product);
   for (const element of supplierOnlyElements()) element.toggleAttribute('data-hidden-by-mode', product);
   for (const element of supplierOnlyElements()) element.hidden = product;
+  // FR-036: «Comprar por producto» no incorpora selector de área.
+  const areaField = el('document-area-field');
+  if (areaField) areaField.hidden = product || areaField.dataset.available !== 'true';
   const section = el('purchase-by-product');
   if (section) section.hidden = !product;
   for (const button of el('purchase-mode')?.querySelectorAll('[data-purchase-mode]') || []) {

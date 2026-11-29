@@ -117,12 +117,12 @@
 - [x] T031 [US4] Implementar `monthKey`, `areaSpend` y `budgetStatus` en `src/domain/budget.js`.
 - [x] T032 [US4] Implementar `loadAreas`, `saveArea`, `setAreaActive`, `loadBudgets`, `setBudget` y `getAreaBudgetForOrder` en `src/purchasing-storage.js`, con permiso `budgets.manage`.
 - [x] T033 [US4] Regla única de área. `savePurchaseOrder` (`src/purchasing-storage.js`) permite guardar borradores sin `id_area` aunque haya áreas activas. La validación y aplicación de `AREA_REQUIRED` ocurren en **`src/purchasing-storage.js` → `changeOrderStatus(orderId, 'pendiente')`** (transición `borrador → pendiente`): con al menos un área activa exige un `id_area` válido —error definido en `src/domain/purchasing.js` (T007)— y lo persiste en la metadata de la orden con `upsertOrderMetadata`; sin áreas activas rige `002`. El valor validado proviene del selector `#document-area` en el submit (T034).
-- [x] T034 [US4] Agregar el selector `#document-area` al formulario de solicitud (`index.html`, `src/app.js`), oculto si no hay áreas activas y opcional al guardar el borrador. Conectar explícitamente el submit: el manejador de envío de `#document-form` en `src/app.js` lee `#document-area` y pasa su valor como `id_area` a `changeOrderStatus(orderId, 'pendiente')` (T033), que aplica `AREA_REQUIRED`; cuando el campo está oculto (sin áreas activas) no se envía `id_area` y rige `002`.
+- [x] T034 [US4] Agregar el selector opcional `#document-area` al formulario de solicitud (`index.html`, `src/app.js`), visible en «Elegir proveedor primero» cuando hay áreas activas y oculto en «Comprar por producto» (FR-036). Para enviar a revisión, el detalle de un borrador muestra `#detail-area` (precargado con el área guardada) cuando hay áreas activas; el botón «Enviar a revisión» pasa su valor como `id_area` a `changeOrderStatus(orderId, 'pendiente', undefined, { id_area })` (T033), que aplica `AREA_REQUIRED` o `AREA_NOT_FOUND`. Sin áreas activas no se muestra y rige `002`.
 - [x] T035 [US4] Implementar la pestaña «Áreas y presupuestos» (`#reports-tab-areas`, `#areas-table`, `#area-form`, `#budget-form`) en `src/ui-reports.js`, visible solo con `budgets.manage`.
 - [x] T036 [US4] Mostrar `#order-budget` en el detalle (`src/purchase-order-detail.js`) para roles con `orders.approve` y agregar la advertencia al texto de confirmación de «Aprobar» en `src/app.js`.
 - [x] T037 [P] [US4] Pruebas de integración en `tests/integration/budget-007.test.js`.
 - [x] T038 [US4] Verificación de fase (T030–T037).
-- [ ] T065 [P] [US4] Prueba dedicada de `AREA_REQUIRED` en `tests/integration/budget-007.test.js`, sobre `changeOrderStatus(orderId, 'pendiente')` (T033/T034): (1) borrador sin `id_area` con áreas activas → rechazo con `AREA_REQUIRED` y la orden permanece en `borrador`; (2) envío con `#document-area` válido → `id_area` persistido en la metadata y orden en `pendiente`; (3) sin áreas activas → envío permitido sin `id_area`, según `002`. Cubre FR-018 y US4-2.
+- [x] T065 [P] [US4] Prueba dedicada de `AREA_REQUIRED` en `tests/integration/budget-007.test.js`, sobre `changeOrderStatus(orderId, 'pendiente')` (T033/T034): (1) borrador sin `id_area` con áreas activas → rechazo con `AREA_REQUIRED` y la orden permanece en `borrador`; (2) envío con `#document-area` válido → `id_area` persistido en la metadata y orden en `pendiente`; (3) sin áreas activas → envío permitido sin `id_area`, según `002`. Cubre FR-018 y US4-2.
 
 ---
 
@@ -164,6 +164,13 @@
 - [x] T068 Implementar `stockEvolution` en `src/ui-dashboard.js` y `stockEvolutionLineChartSvg` en `src/ui-charts.js`; mostrar el gráfico `#chart-stock`, su tabla `#chart-stock-table` y la nota `#chart-stock-note` en la tarjeta «Productos bajo el mínimo» (`renderReorderCard` en `src/ui-gestion.js`). Sin recepciones, solo el punto «Hoy» y la nota «Sin historial de recepciones» (FR-043).
 - [x] T069 [P] Pruebas unitarias en `tests/unit/ui-dashboard-005.test.js`: barras del Top 5, reconstrucción del stock desde recepciones, y caso sin recepciones que no inventa puntos (FR-042, FR-043).
 
+## Phase 12: Cierre de pendientes (análisis y revisión del profesor)
+
+- [x] T070 [US4] Mover `AREA_REQUIRED` de `savePurchaseOrder` a `changeOrderStatus(orderId, 'pendiente')` en `src/purchasing-storage.js` (`areaForReview`), con persistencia atómica del área en la metadata; quitar el área del guardado del carrito (`src/app.js`, `src/ui-purchase-mode.js`) y agregar `#detail-area` al detalle (FR-018, FR-036).
+- [x] T071 [P] [US7] Pruebas de T064 en `tests/unit/price-server-007.test.js`: precio enviado manipulado en `savePurchaseOrder`, `replaceOrderLines`, `addPurchaseOrderLine` y `addOrUpdatePurchaseOrderLine`, bordes 9/10/50 y totales. Se elimina la opción `skipPriceList` de `replaceOrderLines`, que permitía omitir la lista de precios (FR-033).
+- [x] T072 [P] Ajustes visuales de los gráficos del Panel en `src/ui-charts.js` y `src/styles.css` (ejes, valores del eje, puntos de alerta, descripción emergente, punto único centrado, borde de «Requiere tu atención»), ya cubiertos por `tests/unit/ui-dashboard-005.test.js` (FR-042, FR-043).
+- [x] T073 [P] Nombres propios para los usuarios de prueba de la demostración (`src/purchasing-demo-data.js`) y para `CONS-001` (`src/auth.js`), con README y documentos de `004` actualizados; README con la sección «Cómo entrar».
+
 ## Dependencies & Execution Order
 
 - Phase 1 → Phase 2 → historias.
@@ -171,7 +178,7 @@
 - US7 debe integrarse antes de US2 y US6 si se quiere que la solicitud sugerida y la duplicación usen tramos desde el inicio; si no, usan el precio único del `006` y se ajustan al integrar US7.
 - T064 (revalidación en servidor) quedó integrada antes de T018, T045 y T058 para que la solicitud sugerida, la duplicación y el carrito hereden el precio correcto aunque el payload sea manipulado (FR-033/SC-010).
 - US4 (áreas) debe integrarse antes de la agrupación por Área de US3 y del aviso de presupuesto de US5; mientras tanto, ambas tratan las órdenes como «Sin área» y omiten ese aviso.
-- El valor de `#document-area` (T034) alimenta `changeOrderStatus(orderId, 'pendiente')` (T033) en `src/purchasing-storage.js`; T065 verifica los tres casos de `AREA_REQUIRED` antes de cerrar US4.
+- El área guardada en el borrador (`#document-area`, T034) o la elegida en `#detail-area` alimenta `changeOrderStatus(orderId, 'pendiente', undefined, { id_area })` (T033) en `src/purchasing-storage.js`; T065 verifica los tres casos de `AREA_REQUIRED`.
 - US2 y US7 usan `gradeFor` de US1 para el cuarto paso del ranking de FR-011 (calificación, detrás de CLP, moneda por defecto del proveedor y precio en la misma moneda). US1 es dependencia dura de ambas: el criterio se aplica siempre completo (calificación A > B > C > Sin datos → nombre alfabéticamente menor), sin omitir pasos ni sustituir el desempate.
 - Phase 11 cierra la entrega.
 
@@ -186,7 +193,7 @@
 
 ## Nota de implementación (2026-11-16)
 
-Las mejoras del Panel (T066–T069, FR-041 a FR-044) se agregaron después, para documentar en el spec el commit `4afb7bc`. Todas las tareas están implementadas, salvo T065 (prueba dedicada de `AREA_REQUIRED`, agregada tras el análisis y aún pendiente). T064 quedó resuelta en `src/purchasing-storage.js` mediante `applySupplierPriceList` → `unitPriceFor` en los cuatro servicios de FR-033. Algunos archivos quedaron agrupados distinto a lo planificado:
+Las mejoras del Panel (T066–T069, FR-041 a FR-044) se agregaron después, para documentar en el spec el commit `4afb7bc`. Todas las tareas están implementadas, incluidas T065 (`tests/integration/budget-007.test.js`) y las de la Phase 12. T064 quedó resuelta en `src/purchasing-storage.js` mediante `applySupplierPriceList` → `unitPriceFor` en los cuatro servicios de FR-033. Algunos archivos quedaron agrupados distinto a lo planificado:
 
 | Planificado | Implementado |
 |---|---|

@@ -456,6 +456,15 @@ Task: "Agregar estilos de foco/contraste en src/styles.css"
    - Persona C: US4 sobre listas/dashboard.
 3. US5 requiere US2+US3; US6 se valida al final.
 
+
+## Estado de implementación (revisión 2026-11-28)
+
+Las tareas de las fases 2 a 9 no se marcaron al implementarse, por lo que sus casillas siguen vacías aunque la mayor parte existe en el código. Este resumen deja constancia del estado real, sin marcar tareas que no se verificaron una por una:
+
+- **Implementado** (se usa en la aplicación y tiene pruebas): componentes compartidos `src/ui-side-panel.js` (panel lateral), `src/ui-feedback.js` (notificaciones y `confirmAction`) y `src/purchasing-status.js` (etiquetas de estado); listas a ancho completo con panel lateral (US1); tarjetas, filtros y orden de órdenes (US2, `src/purchasing-list-query.js`, `src/purchasing-list-view.js`); estados vacíos (US4); carga segura de datos de demostración (US5, completada en las fases 10 y 11); accesibilidad y diseño adaptable (US6, `tests/integration/purchasing-accessibility.test.js`).
+- **Desviación conocida**: la nota de este archivo pide no usar `window.confirm`. Las confirmaciones de eliminar, cambiar estado y crear solicitudes sugeridas todavía usan el diálogo del navegador; `confirmAction` existe pero no reemplaza esos casos.
+- **Pruebas planificadas que no existen**: `purchasing-shared-components`, `purchasing-side-panel`, `purchasing-feedback`, `purchasing-list-controls`, `purchasing-dashboard-filters`, `purchasing-status-empty`, `purchasing-performance`, `purchasing-regression-001`, `purchasing-regression-002-lines-approval`, `purchasing-regression-002-receipt` (en `tests/integration/`) y `tests/unit/purchasing-status.test.js`. Su cobertura quedó repartida en otros archivos de prueba.
+
 ---
 
 ## Notes

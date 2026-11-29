@@ -59,7 +59,7 @@ Persona registrada en el directorio local. Se persiste como un elemento del arre
 | `GER-001` | Martín Soto | Gerente de Compras | `gerente` | `true` |
 | `COMP-001` | Camila Vega | Compradora | `comprador` | `true` |
 | `BOD-001` | Diego Fuentes | Jefe de Bodega | `bodeguero` | `true` |
-| `CONS-001` | Ana Pérez | Analista de Compras | `consulta` | `true` |
+| `CONS-001` | Josefina Araya | Analista de Compras | `consulta` | `true` |
 
 **Nota de vínculo**: `COMP-001` no fija un `id_empleado` en la semilla. Al iniciar sesión o crear su primera solicitud, si el vínculo no existe, el sistema crea un empleado nuevo con el nombre y el cargo del Usuario de la sesión, resuelto por `userId`, y persiste el vínculo en `erp_auth:users`. No se reutilizan empleados por coincidencia de nombre. Los demás usuarios de demostración mantienen `id_empleado` nulo.
 

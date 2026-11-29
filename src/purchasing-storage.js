@@ -534,7 +534,8 @@ export function replaceOrderLines(orderId, lines, options = {}) {
     assertOrderMutationAllowed(order, session);
   }
   if (!options.allowTerminal) requireEditable(order);
-  const priced = options.skipPriceList ? lines : applySupplierPriceList(order.entity_id, lines, order.currency);
+  // 007 · FR-033: el precio siempre se recalcula desde la lista vigente; no hay forma de omitirlo.
+  const priced = applySupplierPriceList(order.entity_id, lines, order.currency);
   const normalized = validateLinesForOrder(orderId, priced);
   if (normalized.length === 0) throw createPurchasingError('NO_LINES');
   const remaining = loadPurchaseOrderLines().filter(line => line.id_orden_compra !== orderId);
@@ -780,15 +781,54 @@ function transitionSnapshot(order, nextStatus, change, timestamp) {
   };
 }
 
-export function changeOrderStatus(orderId, nextStatus, changedAt = now()) {
+/**
+ * 007 · FR-018 (regla única de área): al enviar a revisión (→ `pendiente`), si existe al menos un
+ * área activa se exige un `id_area` de un área activa —el de `options.id_area` o el ya guardado en el
+ * borrador— y se persiste en la metadata. Sin áreas activas rige `002`.
+ */
+function areaForReview(orderId, options = {}) {
+  const activeAreas = loadAreas().filter(area => area.activa !== false);
+  const requested = String(options.id_area ?? '').trim();
+  const stored = String(getOrderMetadata(orderId)?.id_area || '').trim();
+  const areaId = requested || stored;
+  if (!activeAreas.length) {
+    if (requested && !loadAreas().some(area => area.id_area === requested)) throw createPurchasingError('AREA_NOT_FOUND');
+    return requested && requested !== stored ? requested : '';
+  }
+  if (!areaId) throw createPurchasingError('AREA_REQUIRED');
+  if (!activeAreas.some(area => area.id_area === areaId)) throw createPurchasingError('AREA_NOT_FOUND');
+  return areaId !== stored ? areaId : '';
+}
+
+function withAreaMetadata(metadata, orderId, areaId, timestamp) {
+  if (!areaId) return metadata;
+  const index = metadata.findIndex(item => item.id_orden_compra === orderId);
+  if (index >= 0) {
+    return metadata.map((item, position) => (position === index ? { ...item, id_area: areaId, updatedAt: timestamp } : item));
+  }
+  return [...metadata, {
+    id: uid('metadata'),
+    id_orden_compra: orderId,
+    id_empleado: '',
+    id_area: areaId,
+    stock_aplicado: false,
+    appliedAt: null,
+    createdAt: timestamp,
+    updatedAt: timestamp
+  }];
+}
+
+export function changeOrderStatus(orderId, nextStatus, changedAt = now(), options = {}) {
   const order = requireOrder(orderId);
   assertTransitionAllowed(order, nextStatus, getSession());
   if (nextStatus === 'recibido') return receivePurchaseOrder(orderId, changedAt);
   const lines = getLinesForOrder(orderId);
   const validLines = lines.filter(line => validateLineForOrder(line, []).valid);
   assertTransition(order.status, nextStatus, { hasLines: validLines.length > 0 });
+  const areaToSave = nextStatus === 'pendiente' ? areaForReview(orderId, options) : '';
   const change = createStatusChange(orderId, order.status, nextStatus, changedAt);
   const snapshots = transitionSnapshot(order, nextStatus, change, changedAt);
+  if (areaToSave) snapshots.after.metadata = withAreaMetadata(snapshots.after.metadata, orderId, areaToSave, changedAt);
   const transaction = beginTransaction({
     type: 'transition',
     id_orden_compra: orderId,
@@ -798,6 +838,7 @@ export function changeOrderStatus(orderId, nextStatus, changedAt = now()) {
   try {
     saveDocuments(snapshots.after.documents);
     saveStatusHistory(snapshots.after.history);
+    if (areaToSave) saveOrderMetadata(snapshots.after.metadata);
     markTransactionApplied(transaction);
     clearTransaction(transaction);
   } catch {
@@ -1021,17 +1062,14 @@ export function savePurchaseOrder(input = {}) {
   if (!supplier) {
     throw createPurchasingError('ORDER_INVALID', 'Debe seleccionar un proveedor existente.');
   }
-  // 007: proveedores inactivos no reciben solicitudes nuevas; área obligatoria si hay áreas activas.
+  // 007: proveedores inactivos no reciben solicitudes nuevas. El área es opcional en el borrador:
+  // AREA_REQUIRED se valida solo al enviar a revisión, en changeOrderStatus (FR-018, T033).
   if (!orderId && String(supplier.estado || 'activo') === 'inactivo') throw createPurchasingError('SUPPLIER_INACTIVE');
   const existingAreaId = current ? (getOrderMetadata(current.id)?.id_area || '') : '';
   const areaId = String(input.id_area ?? metadataInput.id_area ?? orderInput.id_area ?? existingAreaId ?? '').trim();
-  const areas = loadAreas();
-  const activeAreas = areas.filter(area => area.activa !== false);
   if (areaId) {
-    const area = areas.find(item => item.id_area === areaId);
+    const area = loadAreas().find(item => item.id_area === areaId);
     if (!area || (area.activa === false && areaId !== existingAreaId)) throw createPurchasingError('AREA_NOT_FOUND');
-  } else if (activeAreas.length) {
-    throw createPurchasingError('AREA_REQUIRED');
   }
   const origin = resolveSupplierOrigin(supplier);
   const currency = resolveCurrency(origin, input.currency ?? orderInput.currency);

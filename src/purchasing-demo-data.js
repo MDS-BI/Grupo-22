@@ -47,11 +47,11 @@ import {
 export const DEMO_PREFIX = 'Demo';
 
 export const DEMO_USER_DEFINITIONS = Object.freeze([
-  { userId: 'DEMO-ADMIN', role: 'administrador', nombre: 'Usuario de prueba Administrador' },
-  { userId: 'DEMO-GERENTE', role: 'gerente', nombre: 'Usuario de prueba Gerente' },
-  { userId: 'DEMO-COMPRADOR', role: 'comprador', nombre: 'Usuario de prueba Comprador' },
-  { userId: 'DEMO-BODEGUERO', role: 'bodeguero', nombre: 'Usuario de prueba Bodeguero' },
-  { userId: 'DEMO-CONSULTA', role: 'consulta', nombre: 'Usuario de prueba Consulta' }
+  { userId: 'DEMO-ADMIN', role: 'administrador', nombre: 'Sofía Herrera' },
+  { userId: 'DEMO-GERENTE', role: 'gerente', nombre: 'Ignacio Vidal' },
+  { userId: 'DEMO-COMPRADOR', role: 'comprador', nombre: 'Paula Navarro' },
+  { userId: 'DEMO-BODEGUERO', role: 'bodeguero', nombre: 'Tomás Riquelme' },
+  { userId: 'DEMO-CONSULTA', role: 'consulta', nombre: 'Fernanda Lagos' }
 ]);
 
 export const DEMO_USER_IDS = Object.freeze(DEMO_USER_DEFINITIONS.map(user => user.userId));
@@ -418,8 +418,9 @@ function createDemoUsers(cargos = existingCargos()) {
 
   for (const definition of definitions) {
     const cargo = roleLabel(definition.role);
+    // Nombre propio con el prefijo «Demo» (así la sustitución de datos demo los reconoce).
     const employee = addEmployee({
-      nombre: uniqueName(`${DEMO_PREFIX} Empleado ${cargo}`, employeesByName),
+      nombre: uniqueName(`${DEMO_PREFIX} ${definition.nombre}`, employeesByName),
       cargo,
       userId: definition.userId,
       user_id: definition.userId
@@ -582,7 +583,7 @@ export function loadDemoData({
       }, { skipAccessCheck: true }));
     }
 
-    // 007 · US4: áreas (se crean antes de las órdenes, porque con áreas activas el área es obligatoria).
+    // 007 · US4: áreas (se crean antes de las órdenes; las que pasan a revisión llevan área, FR-018).
     const existingAreas = loadAreas();
     const areaIds = new Map();
     const areaTimestamp = new Date().toISOString();

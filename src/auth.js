@@ -100,7 +100,7 @@ export const DEFAULT_USERS = Object.freeze([
   { userId: 'GER-001', nombre: 'Martín Soto', cargo: 'Gerente de Compras', role: 'gerente', activo: true },
   { userId: 'COMP-001', nombre: 'Camila Vega', cargo: 'Compradora', role: 'comprador', activo: true },
   { userId: 'BOD-001', nombre: 'Diego Fuentes', cargo: 'Jefe de Bodega', role: 'bodeguero', activo: true },
-  { userId: 'CONS-001', nombre: 'Ana Pérez', cargo: 'Analista de Compras', role: 'consulta', activo: true }
+  { userId: 'CONS-001', nombre: 'Josefina Araya', cargo: 'Analista de Compras', role: 'consulta', activo: true }
 ]);
 
 const TRANSITION_PERMISSIONS = Object.freeze({

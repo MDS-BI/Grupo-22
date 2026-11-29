@@ -48,7 +48,7 @@ Cobertura mínima esperada:
 | `GER-001` | Martín Soto | Gerente de Compras |
 | `COMP-001` | Camila Vega | Comprador |
 | `BOD-001` | Diego Fuentes | Bodeguero |
-| `CONS-001` | Ana Pérez | Consulta |
+| `CONS-001` | Josefina Araya | Consulta |
 
 ## Escenarios Manuales
 

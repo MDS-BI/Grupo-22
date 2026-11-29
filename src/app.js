@@ -927,14 +927,19 @@ function renderDocumentEntityOptions() {
   renderAreaOptions(qs('document-area')?.value || '');
 }
 
-/** 007 · US4: área solicitante (solo áreas activas; obligatoria si existe alguna). */
+/**
+ * 007 · US4 / FR-018: área solicitante en el modo «Elegir proveedor primero». Es opcional al guardar
+ * el borrador; se exige al enviar a revisión. No se muestra en «Comprar por producto» (FR-036).
+ */
 function renderAreaOptions(selected = '') {
   const select = qs('document-area');
   const field = qs('document-area-field');
   if (!select || !field) return;
   const areas = isPurchasing() ? loadAreas() : [];
   const options = areas.filter(area => area.activa !== false || area.id_area === selected);
-  field.hidden = !options.some(area => area.activa !== false) && !selected;
+  const available = options.some(area => area.activa !== false) || Boolean(selected);
+  field.dataset.available = String(available);
+  field.hidden = !available || isProductMode();
   select.innerHTML = '<option value="">Seleccionar área</option>' + options
     .map(area => `<option value="${escapeHtml(area.id_area)}">${escapeHtml(area.nombre)}${area.activa === false ? ' (inactiva)' : ''}</option>`).join('');
   select.value = selected;
@@ -948,24 +953,20 @@ function submitProductPurchase() {
     return;
   }
   const employeeId = qs('document-employee').value;
-  const areaVisible = !qs('document-area-field')?.hidden;
-  const areaId = areaVisible ? qs('document-area').value : '';
   const rawEndDate = qs('endDate').value;
   const parsedEndDate = parseDateInput(rawEndDate);
   const errors = {};
   if (!employeeId) errors.id_empleado = 'Debe seleccionar un empleado solicitante.';
-  if (areaVisible && !areaId) errors.id_area = 'Debe seleccionar el área solicitante.';
   if (rawEndDate && !parsedEndDate.valid) errors.endDate = 'La fecha debe tener formato dd-mm-aaaa.';
   setFieldError('error-document-employee', errors.id_empleado);
-  setFieldError('error-document-area', errors.id_area);
   setFieldError('error-endDate', errors.endDate);
   const cartMessage = cartError();
   feedback.textContent = cartMessage;
   if (Object.keys(errors).length || cartMessage) return;
   try {
+    // FR-036: el carrito no elige área; los borradores se crean sin id_area (FR-018).
     const created = createRequestsFromCart(getCart(), {
       id_empleado: employeeId,
-      id_area: areaId,
       endDate: parsedEndDate.valid ? parsedEndDate.iso : ''
     });
     clearDocumentForm();
@@ -1662,11 +1663,28 @@ function gestionDetailOptions(detail, order) {
   const area = areaId ? loadAreas().find(item => item.id_area === areaId) : null;
   if (areaId) options.areaName = area ? `${area.nombre}${area.activa === false ? ' (inactiva)' : ''}` : 'Área eliminada';
   const budget = budgetInfoFor(order);
-  if (budget) options.extraHeaderHtml = budgetBlockHtml(budget);
+  const reviewArea = reviewAreaFieldHtml(order, areaId);
+  if (budget || reviewArea) options.extraHeaderHtml = `${reviewArea}${budget ? budgetBlockHtml(budget) : ''}`;
   if (canUse(PERMISSIONS.DOCUMENTS_CREATE) && !detail.isLegacy) {
     options.extraActionsHtml = `<button type="button" class="secondary" data-action="duplicate-order">${icon('plus', { className: 'ui-icon' })}Duplicar</button>`;
   }
   return options;
+}
+
+/** 007 · FR-018: selector de área en el detalle de un borrador, para enviarlo a revisión. */
+function reviewAreaFieldHtml(order, areaId = '') {
+  if (order.status !== 'borrador' || !canUse(transitionPermission('pendiente', 'borrador'))) return '';
+  const activeAreas = loadAreas().filter(area => area.activa !== false);
+  if (!activeAreas.length) return '';
+  const selected = activeAreas.some(area => area.id_area === areaId) ? areaId : '';
+  return `<div class="field review-area-field" id="detail-area-field">
+    <label for="detail-area">Área solicitante (obligatoria para enviar a revisión)</label>
+    <select id="detail-area">
+      <option value="">Seleccionar área</option>
+      ${activeAreas.map(area => `<option value="${escapeHtml(area.id_area)}"${area.id_area === selected ? ' selected' : ''}>${escapeHtml(area.nombre)}</option>`).join('')}
+    </select>
+    <small class="field-error" id="error-detail-area" aria-live="polite"></small>
+  </div>`;
 }
 
 function budgetInfoFor(order) {
@@ -2552,6 +2570,16 @@ function bindEvents() {
         if (feedback) feedback.textContent = PERMISSION_DENIED;
         return;
       }
+      // 007 · FR-018: al enviar a revisión se exige un área activa (si existen áreas activas).
+      const reviewArea = nextStatus === 'pendiente' ? qs('detail-area') : null;
+      if (reviewArea && !reviewArea.value) {
+        const message = purchasingErrorMessage('AREA_REQUIRED');
+        setFieldError('error-detail-area', message);
+        const feedback = qs('order-actions').querySelector('.feedback');
+        if (feedback) feedback.textContent = message;
+        reviewArea.focus();
+        return;
+      }
       let confirmText = `¿Confirmar el cambio de estado a "${statusLabel(nextStatus)}"?`;
       if (isPurchasing() && nextStatus === 'aprobado') {
         const budget = budgetInfoFor(currentDocument || { id: currentOrderId });
@@ -2561,7 +2589,7 @@ function bindEvents() {
       }
       if (!globalThis.confirm(confirmText)) return;
       try {
-        const detail = changeOrderStatus(currentOrderId, nextStatus);
+        const detail = changeOrderStatus(currentOrderId, nextStatus, undefined, reviewArea ? { id_area: reviewArea.value } : {});
         renderDetail(detail, detailOptions(detail));
         renderDocumentTable();
         renderDashboard();

@@ -611,3 +611,4 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .supplier-evaluation p { margin:0; }
 .purchase-by-product .data-table { min-width:0; }
 .pbp-table [data-action="pbp-add"] { padding:6px 10px; white-space:nowrap; }
+.review-area-field { max-width:360px; margin-top:12px; }

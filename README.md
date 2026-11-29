@@ -1,14 +1,33 @@
-﻿# Módulo Base ERP (Vite + JavaScript Vanilla)
+﻿# Módulo de Adquisiciones y Compras — ERP (Grupo 22)
 
-Aplicación mínima de una sola página que sirve como módulo base de software de planificación de recursos empresariales (ERP). Proporciona la base común para construir módulos ERP personalizados: gestión de datos maestros (Entidades) y documentos transaccionales vinculados (Documentos), con crear/editar/eliminar/buscar, validación y persistencia en el `localStorage` del navegador, usando Vite y HTML, CSS y JavaScript vanilla.
+Módulo de **Compras y Adquisiciones** de un ERP, construido con Spec Kit (specs `001` a `007`), Vite y JavaScript vanilla, con persistencia en el `localStorage` del navegador. Cubre el ciclo completo de compra: proveedores y sus listas de precios con tramos por cantidad, productos con stock mínimo, solicitudes que se convierten en Órdenes de Compra al aprobarse, recepción con actualización de stock, presupuestos por área, reportes de gasto, evaluación de proveedores y notificaciones por rol.
 
-La interfaz de usuario está totalmente en **español** (términos predeterminados: Entidad / Documento; nombre del módulo: Módulo Base ERP), incluidas las etiquetas, los mensajes de validación, los estados vacíos y los diálogos.
+## Cómo entrar
+
+1. Instala y levanta la aplicación: `npm install` y luego `npm run dev`. Abre http://localhost:5173.
+2. En la pantalla de acceso, ingresa con **`ADMIN-001`** (no hay contraseña; el acceso es por identificador de usuario).
+3. En el Panel, pulsa **«Cargar datos de demostración»**. Se crean proveedores, productos, áreas con presupuesto, 16 órdenes en todos los estados y un usuario de prueba por rol.
+4. Cierra sesión y vuelve a entrar con el usuario del rol que quieras revisar:
+
+| Usuario | Nombre | Rol | Qué puede hacer |
+|---|---|---|---|
+| `ADMIN-001` / `DEMO-ADMIN` | Valentina Ríos / Sofía Herrera | Administrador | Todo, incluidos usuarios, presupuestos y datos de demostración |
+| `GER-001` / `DEMO-GERENTE` | Martín Soto / Ignacio Vidal | Gerente de Compras | Aprueba y rechaza solicitudes, listas de precios, reportes y presupuestos |
+| `COMP-001` / `DEMO-COMPRADOR` | Camila Vega / Paula Navarro | Comprador | Crea solicitudes (también «Comprar por producto») y las envía a revisión |
+| `BOD-001` / `DEMO-BODEGUERO` | Diego Fuentes / Tomás Riquelme | Bodeguero | Recibe mercancía y administra productos y stock |
+| `CONS-001` / `DEMO-CONSULTA` | Josefina Araya / Fernanda Lagos | Consulta | Solo lectura e impresión |
+
+Los usuarios `DEMO-*` existen solo después de cargar los datos de demostración.
+
+## Módulo base (spec `001`)
+
+El módulo se construyó sobre una base de ERP genérica que gestiona datos maestros y documentos transaccionales vinculados, con crear/editar/eliminar/buscar, validación y persistencia local. En este proyecto esa base está configurada como Compras: las entidades son **Proveedores** y los documentos, **Solicitudes y Órdenes de Compra**; la interfaz está totalmente en **español**.
 
 Las entidades incluyen campos estándar de datos maestros ERP (nombre, código, identificación fiscal, correo, teléfono, dirección, categoría, fecha objetivo, límite de crédito, condiciones de pago). Los documentos usan numeración por serie + folio e incluyen un desglose monetario (subtotal, descuento, impuesto, total), moneda, condiciones de pago, notas, cantidad, fechas y estado.
 
 La aplicación se presenta como un espacio de trabajo ERP coherente:
 
-- **Marco del espacio de trabajo**: cada pantalla vive dentro de un marco con marca: una barra superior con un logotipo (un monograma SVG derivado del nombre del módulo) y el nombre del módulo, más una barra lateral persistente con botones de módulo (Panel, Entidades, Documentos, Búsqueda y, en Adquisiciones y Compras, Productos). El módulo activo se resalta (`aria-current="page"`), y la barra lateral se contrae a una columna de iconos en ventanas estrechas.
+- **Marco del espacio de trabajo**: cada pantalla vive dentro de un marco con marca: una barra superior con un logotipo (un monograma SVG derivado del nombre del módulo) y el nombre del módulo, más una barra lateral persistente con los módulos Panel, Solicitudes y Órdenes de Compra, Proveedores, Productos, Búsqueda y Reportes. El módulo activo se resalta (`aria-current="page"`), y la barra lateral se contrae a una columna de iconos en ventanas estrechas.
 - **Panel de inicio**: la pantalla de entrada ofrece botones de acción rápida para las tareas ERP clave (nueva entidad, nuevo documento, abrir las áreas de gestión, buscar registros) y tarjetas de estadísticas en vivo con el número de registros.
 - **Tokens de diseño**: el estilo se controla mediante propiedades personalizadas de CSS en `src/styles.css`, de modo que los cambios de marca se aplican globalmente.
 
@@ -254,17 +273,17 @@ El acceso a la aplicación comienza en una pantalla de inicio de sesión por **U
 | `GER-001` | Martín Soto | Gerente de Compras |
 | `COMP-001` | Camila Vega | Comprador |
 | `BOD-001` | Diego Fuentes | Bodeguero |
-| `CONS-001` | Ana Pérez | Consulta |
+| `CONS-001` | Josefina Araya | Consulta |
 
 La carga de datos de demostración agrega además un usuario de prueba activo por rol, con identificador estable y un empleado propio vinculado:
 
-| User ID | Cargo |
-|---|---|
-| `DEMO-ADMIN` | Administrador |
-| `DEMO-GERENTE` | Gerente de Compras |
-| `DEMO-COMPRADOR` | Comprador |
-| `DEMO-BODEGUERO` | Bodeguero |
-| `DEMO-CONSULTA` | Consulta |
+| User ID | Nombre | Cargo |
+|---|---|---|
+| `DEMO-ADMIN` | Sofía Herrera | Administrador |
+| `DEMO-GERENTE` | Ignacio Vidal | Gerente de Compras |
+| `DEMO-COMPRADOR` | Paula Navarro | Comprador |
+| `DEMO-BODEGUERO` | Tomás Riquelme | Bodeguero |
+| `DEMO-CONSULTA` | Fernanda Lagos | Consulta |
 
 El directorio se guarda en `erp_auth:users` y la sesión activa en `erp_auth:session`, ambos en `localStorage`. La pantalla de acceso muestra los usuarios disponibles y mantiene la sesión entre recargas. Al cerrar sesión se elimina la sesión y se vuelve a la pantalla de acceso.
 

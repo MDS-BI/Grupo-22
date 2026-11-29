@@ -91,12 +91,14 @@ describe('007 · reposición (US2)', () => {
 });
 
 describe('007 · áreas y presupuesto (US4)', () => {
-  it('exige área cuando hay áreas activas y calcula el presupuesto al aprobar', () => {
+  it('guarda el borrador sin área, la exige al enviar a revisión (FR-018) y calcula el presupuesto al aprobar', () => {
     const area = management.saveArea({ nombre: 'Operaciones' });
     expect(() => management.saveArea({ nombre: 'operaciones' })).toThrow(/Ya existe/);
     const month = new Date().toISOString().slice(0, 7);
     management.setBudget(area.id_area, month, 5000);
-    expect(() => storage.savePurchaseOrder({ entityId: seed.dos.entity_id, id_empleado: seed.employee.id_empleado, endDate: '2099-01-01', lines: [{ id_producto: seed.papel.id_producto, cantidad: 1 }] }))
+    const withoutArea = storage.savePurchaseOrder({ entityId: seed.dos.entity_id, id_empleado: seed.employee.id_empleado, endDate: '2099-01-01', lines: [{ id_producto: seed.papel.id_producto, cantidad: 1 }] });
+    expect(withoutArea.status).toBe('borrador');
+    expect(() => storage.changeOrderStatus(withoutArea.id, 'pendiente'))
       .toThrow(expect.objectContaining({ code: 'AREA_REQUIRED' }));
     const order = storage.savePurchaseOrder({ entityId: seed.dos.entity_id, id_empleado: seed.employee.id_empleado, id_area: area.id_area, endDate: '2099-01-01', lines: [{ id_producto: seed.papel.id_producto, cantidad: 2 }] });
     storage.changeOrderStatus(order.id, 'pendiente');
